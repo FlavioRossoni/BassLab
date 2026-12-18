@@ -1,6 +1,6 @@
 // Service worker: rende l'app utilizzabile offline.
 // Quando pubblichi una nuova versione, incrementa VERSION per aggiornare la cache.
-const VERSION = 'basslab-v6';
+const VERSION = 'basslab-v7';
 const ASSETS = [
   './',
   './index.html',

@@ -95,26 +95,69 @@ vol.addEventListener('input', () => settings.set('volume', Number(vol.value)));
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
 // ---------- installazione ----------
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const ua = navigator.userAgent;
+const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// i browser interni di Instagram, Facebook, TikTok ecc. non permettono di aggiungere alla schermata Home
+const inAppBrowser = /FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat|LinkedInApp|GSA\//i.test(ua) || (isIOS && !/Safari\//.test(ua));
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const hint = $('#install-hint');
 if (standalone) hint.textContent = 'App installata ✓';
-else if (isIOS) hint.textContent = 'Per installarla su iPhone/iPad: apri in Safari → tasto Condividi → "Aggiungi alla schermata Home".';
+else if (isIOS) hint.textContent = 'Per installarla su iPhone/iPad: in Safari tocca Condividi (su iOS 26 è nel menu ···) → "Aggiungi alla schermata Home".';
 else hint.textContent = 'Per installarla: menu del browser → "Installa app" o "Aggiungi a schermata Home".';
 
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+const DISMISS_KEY = 'basslab.installBanner.v1';
+const dismissedRecently = () => {
+  try { return Date.now() - Number(localStorage.getItem(DISMISS_KEY) || 0) < 3 * 864e5; } catch (e) { return false; }
+};
+
+// Riquadro in basso che invita a installare l'app (non compare se è già installata)
+function showInstallBanner({ html, action, actionLabel }) {
+  if (standalone || dismissedRecently() || $('#install-banner')) return;
+  const close = () => {
+    try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) { /* */ }
+    banner.remove();
+  };
+  const text = el('div', { class: 'ib-text' });
+  text.innerHTML = html;
+  const icon = el('img', { src: 'icons/icon-192.png', alt: '', class: 'ib-icon' });
+  const buttons = el('div', { class: 'ib-actions' });
+  if (action) buttons.append(el('button', { class: 'btn primary', onclick: async () => { await action(); banner.remove(); } }, actionLabel));
+  buttons.append(el('button', { class: 'btn', onclick: close }, 'Non ora'));
+  const banner = el('div', { id: 'install-banner', role: 'dialog', 'aria-label': 'Installa BassLab' },
+    el('button', { class: 'ib-close icon-btn', 'aria-label': 'Chiudi', onclick: close }, '✕'),
+    el('div', { class: 'ib-row' }, icon, text), buttons);
+  document.body.append(banner);
+}
+
+if (!standalone && isIOS) {
+  setTimeout(() => {
+    if (inAppBrowser) {
+      showInstallBanner({ html: '<b>Installa BassLab sul tuo iPhone</b><br>Questa pagina è aperta dentro un\'altra app. Apri il menu <b>···</b> e scegli <b>Apri in Safari</b>, poi da Safari aggiungila alla schermata Home.' });
+    } else {
+      showInstallBanner({ html: `<b>Installa BassLab sul tuo iPhone</b><br>Tocca ${SHARE_ICON} <b>Condividi</b> (su iOS 26 è nel menu <b>···</b> accanto all'indirizzo), poi <b>Aggiungi alla schermata Home</b> e <b>Aggiungi</b>. Avrai l'icona sulla Home e l'app funzionerà anche offline.` });
+    }
+  }, 1500);
+}
+
 let deferredPrompt = null;
+const promptInstall = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  const b = $('#install-btn'); if (b) b.remove();
+};
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  const b = el('button', { class: 'btn', type: 'button' }, 'Installa BassLab');
-  b.addEventListener('click', async () => {
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null; b.remove();
+  hint.replaceChildren(el('button', { class: 'btn', type: 'button', id: 'install-btn', onclick: promptInstall }, 'Installa BassLab'));
+  showInstallBanner({
+    html: '<b>Installa BassLab</b><br>Aggiungila alla schermata Home: si apre a schermo intero e funziona anche offline.',
+    action: promptInstall, actionLabel: 'Installa',
   });
-  hint.replaceChildren(b);
 });
+window.addEventListener('appinstalled', () => { const b = $('#install-banner'); if (b) b.remove(); });
 
 // Chiede al browser di non cancellare registrazioni e diario quando lo spazio scarseggia
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

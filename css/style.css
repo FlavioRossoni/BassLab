@@ -317,3 +317,21 @@ details.add-manual summary { cursor: pointer; color: var(--accent2); font-weight
 .titles h1 { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand { margin: 1px 0 0; font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand b { color: var(--accent); font-weight: 800; }
+
+/* ---------- invito all'installazione ---------- */
+#install-banner {
+  position: fixed; left: 10px; right: 10px; z-index: 8;
+  bottom: calc(var(--tabh) + var(--safe-b) + 10px);
+  max-width: 520px; margin: 0 auto;
+  background: var(--card); border: 1px solid var(--accent); border-radius: 16px;
+  padding: 14px 14px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .55);
+  animation: ib-in .25s ease-out;
+}
+@keyframes ib-in { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ib-row { display: flex; gap: 12px; align-items: flex-start; padding-right: 24px; }
+.ib-icon { width: 48px; height: 48px; border-radius: 11px; flex: 0 0 48px; }
+.ib-text { font-size: .92rem; line-height: 1.45; }
+.ib-text b { color: var(--text); }
+.ib-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.ib-actions .btn { min-height: 40px; padding: 8px 16px; }
+.ib-close { position: absolute; top: 6px; right: 6px; font-size: 1rem; }
