@@ -1,6 +1,6 @@
 // Service worker: rende l'app utilizzabile offline.
 // Quando pubblichi una nuova versione, incrementa VERSION per aggiornare la cache.
-const VERSION = 'basslab-v7';
+const VERSION = 'basslab-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      // cancella solo le proprie cache: altre app (es. GuitarLab) possono stare sullo stesso dominio
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('basslab-') && k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
