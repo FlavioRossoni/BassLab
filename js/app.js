@@ -11,6 +11,7 @@ import looper from './looper.js';
 import ear from './ear.js';
 import slowdown from './slowdown.js';
 import diary from './diary.js';
+import { initUpdates } from './update.js';
 
 // Le prime 4 sezioni hanno una scheda in basso; le altre stanno sotto "Altro"
 const mainModules = [tuner, metronome, drums, basslines];
@@ -113,7 +114,7 @@ const dismissedRecently = () => {
 
 // Riquadro in basso che invita a installare l'app (non compare se è già installata)
 function showInstallBanner({ html, action, actionLabel }) {
-  if (standalone || dismissedRecently() || $('#install-banner')) return;
+  if (standalone || dismissedRecently() || $('#install-banner') || $('#update-banner')) return;
   const close = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) { /* */ }
     banner.remove();
@@ -162,6 +163,5 @@ window.addEventListener('appinstalled', () => { const b = $('#install-banner'); 
 // Chiede al browser di non cancellare registrazioni e diario quando lo spazio scarseggia
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
+// Service worker, numero di versione e avviso "Nuova versione disponibile"
+initUpdates({ name: 'BassLab', prefix: 'basslab-' });
